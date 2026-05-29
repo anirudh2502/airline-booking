@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="refresh" content="10">
+  <title>Seat Selection — IndiGo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy:         #1B2D6E;
+      --navy-dark:    #111f50;
+      --navy-light:   #eef1f9;
+      --green:        #2ECC71;
+      --green-dim:    #e8f8ef;
+      --blue-btn:     #1B2D6E;
+      --avail:        #2ECC71;
+      --avail-dim:    #e8f8ef;
+      --avail-border: #a3e9c0;
+      --booked:       #e53935;
+      --booked-dim:   #fdeaea;
+      --booked-border:#f5a9a9;
+      --selected:     #1B2D6E;
+      --selected-dim: #eef1f9;
+      --selected-bdr: #1B2D6E;
+      --bg:           #f5f6fa;
+      --white:        #ffffff;
+      --border:       #e0e4f0;
+      --border2:      #c8cedf;
+      --text:         #1a1f36;
+      --text2:        #555e80;
+      --text3:        #9aa3c0;
+      --sans:         'Figtree', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+    }
+
+    /* ── Step bar ── */
+    .stepbar {
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      padding: 0 40px;
+      display: flex;
+      align-items: center;
+      gap: 0;
+    }
+
+    .step {
+      display: flex; align-items: center; gap: 8px;
+      padding: 14px 16px 14px 0;
+      font-size: 13px; font-weight: 500;
+      color: var(--text3);
+      border-bottom: 3px solid transparent;
+      margin-bottom: -1px;
+    }
+
+    .step.done  { color: var(--text2); }
+    .step.active { color: var(--navy); font-weight: 700; border-bottom-color: var(--navy); }
+
+    .step-num {
+      width: 22px; height: 22px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700;
+      background: var(--border); color: var(--text3); flex-shrink: 0;
+    }
+
+    .step.done  .step-num { background: var(--green); color: white; }
+    .step.active .step-num { background: var(--navy); color: white; }
+
+    .step-sep { color: var(--border2); font-size: 16px; margin-right: 16px; padding-bottom: 3px; }
+
+    /* ── Page ── */
+    .page {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 30px 24px 80px;
+    }
+
+    .page-title {
+      font-size: 24px; font-weight: 800;
+      color: var(--navy); letter-spacing: -0.4px;
+      margin-bottom: 4px;
+    }
+
+    .page-title span { color: var(--green); }
+
+    .page-sub {
+      font-size: 13px; color: var(--text2);
+      margin-bottom: 22px;
+    }
+
+    /* ── Stats ── */
+    .stats {
+      display: flex; gap: 10px; margin-bottom: 22px; flex-wrap: wrap;
+    }
+
+    .stat {
+      display: flex; align-items: center; gap: 7px;
+      padding: 7px 16px; border-radius: 100px;
+      font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--white); color: var(--text2);
+    }
+
+    .sdot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .sdot-t { background: var(--navy); }
+    .sdot-a { background: var(--avail); }
+    .sdot-b { background: var(--booked); }
+
+    .stat strong { color: var(--text); }
+
+    .sync-badge {
+      margin-left: auto;
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 500; color: var(--text3);
+    }
+
+    .sync-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--green); box-shadow: 0 0 6px var(--green);
+      animation: blink 2s infinite;
+    }
+
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+    /* ── Layout ── */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+
+    /* ── Card ── */
+    .card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      animation: rise 0.3s ease both;
+    }
+
+    .layout > .card { animation-delay: 0.04s; }
+    .side .card:nth-child(1) { animation-delay: 0.08s; }
+    .side .card:nth-child(2) { animation-delay: 0.12s; }
+
+    @keyframes rise { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+    .card-head {
+      background: var(--navy-light);
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+
+    .card-title {
+      font-size: 12px; font-weight: 700;
+      letter-spacing: 0.6px; text-transform: uppercase;
+      color: var(--navy);
+    }
+
+    .legend-row { display: flex; gap: 14px; }
+
+    .leg { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; color: var(--text2); }
+
+    .leg-box { width: 12px; height: 12px; border-radius: 3px; }
+    .lb-a { background: var(--avail-dim);   border: 1px solid var(--avail-border); }
+    .lb-b { background: var(--booked-dim);  border: 1px solid var(--booked-border); }
+    .lb-s { background: var(--selected-dim);border: 1px solid var(--selected-bdr); }
+
+    /* ── Cabin ── */
+    .cabin-wrap { padding: 24px 20px; }
+
+    .nose {
+      display: flex; flex-direction: column; align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .nose-tip { width: 2px; height: 18px; background: linear-gradient(to bottom, transparent, var(--border)); }
+
+    .nose-body {
+      width: 100%; max-width: 440px; height: 32px;
+      background: var(--navy-light); border: 1px solid var(--border);
+      border-bottom: none; border-radius: 100px 100px 0 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .cockpit-label {
+      font-size: 9px; font-weight: 700;
+      letter-spacing: 3px; text-transform: uppercase;
+      color: var(--navy); opacity: 0.45;
+    }
+
+    /* seat grid */
+    .seat-grid { width: 100%; max-width: 440px; margin: 0 auto; }
+
+    .col-header-row, .seat-row-grid {
+      display: grid;
+      grid-template-columns: 26px 1fr 18px 1fr 26px;
+      gap: 5px; margin-bottom: 5px; align-items: center;
+    }
+
+    .col-headers-left, .col-headers-right,
+    .seats-left, .seats-right {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+    }
+
+    .col-h {
+      text-align: center; font-size: 11px; font-weight: 700;
+      color: var(--navy); padding: 2px 0;
+    }
+
+    .row-num { text-align: center; font-size: 10px; font-weight: 600; color: var(--text3); }
+
+    /* ── Seat ── */
+    .seat {
+      position: relative; aspect-ratio: 1;
+      border-radius: 7px; border: 1.5px solid transparent;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      cursor: pointer; min-height: 46px;
+      transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s, background 0.12s;
+      user-select: none;
+    }
+
+    .seat-label { font-size: 10px; font-weight: 700; pointer-events: none; line-height: 1; }
+    .seat-pax   { font-size: 8px; font-weight: 500; margin-top: 2px; max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+
+    /* available — green like IndiGo's positive accent */
+    .seat.av { background: var(--avail-dim); border-color: var(--avail-border); }
+    .seat.av .seat-label { color: #1aaa5e; }
+    .seat.av:hover { transform: translateY(-2px) scale(1.05); border-color: var(--avail); box-shadow: 0 4px 12px rgba(46,204,113,0.25); }
+
+    /* selected — navy */
+    .seat.sel { background: var(--selected-dim); border-color: var(--navy); box-shadow: 0 0 0 3px rgba(27,45,110,0.12), 0 4px 12px rgba(27,45,110,0.15); transform: translateY(-2px) scale(1.06); }
+    .seat.sel .seat-label { color: var(--navy); }
+
+    /* booked — red */
+    .seat.bk { background: var(--booked-dim); border-color: var(--booked-border); cursor: pointer; }
+    .seat.bk .seat-label { color: var(--booked); }
+    .seat.bk .seat-pax   { color: rgba(229,57,53,0.55); }
+    .seat.bk:hover { border-color: var(--booked); box-shadow: 0 4px 10px rgba(229,57,53,0.2); }
+
+    .seat-overlay {
+      position: absolute; inset: 0; border-radius: 6px;
+      background: rgba(229,57,53,0.9);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 9px; font-weight: 700; color: white;
+      opacity: 0; transition: opacity 0.15s; pointer-events: none;
+      letter-spacing: 0.5px;
+    }
+
+    .seat.bk:hover .seat-overlay { opacity: 1; }
+
+    /* ── Side ── */
+    .side { display: flex; flex-direction: column; gap: 16px; }
+    .ic-body { padding: 20px; }
+
+    .preview-empty { text-align: center; padding: 20px 0; }
+    .preview-empty .icon { font-size: 32px; margin-bottom: 10px; }
+    .preview-empty p { font-size: 13px; color: var(--text2); line-height: 1.6; margin-bottom: 10px; }
+
+    .hint-box {
+      background: var(--navy-light);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--navy);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--text2);
+      line-height: 1.6;
+      text-align: left;
+    }
+
+    .seat-preview { display: none; }
+
+    /* selected seat badge */
+    .preview-badge {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--navy-light);
+      border: 1.5px solid var(--navy);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+
+    .badge-seat-id {
+      font-size: 36px; font-weight: 800;
+      color: var(--navy); letter-spacing: -1px; line-height: 1;
+    }
+
+    .badge-right { display: flex; flex-direction: column; gap: 3px; }
+
+    .badge-status {
+      font-size: 10px; font-weight: 700; color: var(--avail);
+      text-transform: uppercase; letter-spacing: 0.8px;
+      display: flex; align-items: center; gap: 4px;
+    }
+
+    .badge-status::before {
+      content: '';
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--avail); flex-shrink: 0;
+    }
+
+    .badge-class {
+      font-size: 12px; color: var(--text2); font-weight: 500;
+    }
+
+    /* form */
+    .field { margin-bottom: 14px; }
+
+    .field label {
+      display: block; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.4px; text-transform: uppercase;
+      color: var(--text2); margin-bottom: 6px;
+    }
+
+    .field input {
+      width: 100%;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 13px;
+      font-size: 14px; font-family: var(--sans);
+      color: var(--text); outline: none; font-weight: 500;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .field input::placeholder { color: var(--text3); font-weight: 400; }
+
+    .field input:focus {
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px rgba(27,45,110,0.09);
+      background: var(--white);
+    }
+
+    .field input[readonly] {
+      background: var(--navy-light);
+      border-color: var(--navy);
+      color: var(--navy);
+      font-weight: 700; cursor: default;
+    }
+
+    /* IndiGo-style navy CTA button */
+    .book-btn {
+      width: 100%; padding: 13px;
+      background: var(--navy);
+      border: none; border-radius: 8px;
+      color: white; font-family: var(--sans);
+      font-size: 14px; font-weight: 700;
+      cursor: pointer; letter-spacing: 0.3px;
+      transition: background 0.15s, transform 0.12s, box-shadow 0.15s;
+      box-shadow: 0 4px 14px rgba(27,45,110,0.25);
+    }
+
+    .book-btn:hover { background: var(--navy-dark); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(27,45,110,0.3); }
+    .book-btn:active { transform: translateY(0); }
+
+    /* steps */
+    .steps-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+
+    .steps-list li {
+      display: flex; align-items: flex-start; gap: 10px;
+      font-size: 12px; color: var(--text2); line-height: 1.5; font-weight: 500;
+    }
+
+    .step-num-sm {
+      flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%;
+      background: var(--navy-light); border: 1.5px solid var(--border);
+      font-size: 10px; font-weight: 700; color: var(--navy);
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed; bottom: 28px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--navy); border-radius: 100px;
+      padding: 10px 22px; font-size: 13px; font-weight: 600; color: white;
+      box-shadow: 0 8px 28px rgba(27,45,110,0.3);
+      transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+      z-index: 999; white-space: nowrap;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    .toast-icon {
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--green);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; flex-shrink: 0;
+    }
+
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    .hidden-form { display: none; }
+  </style>
+</head>
+<body>
+
+  <!-- Step bar -->
+  <div class="stepbar">
+    <div class="step done"><div class="step-num">✓</div>Search</div>
+    <div class="step-sep">›</div>
+    <div class="step done"><div class="step-num">✓</div>Traveller Details</div>
+    <div class="step-sep">›</div>
+    <div class="step active"><div class="step-num">3</div>Seat Selection</div>
+    <div class="step-sep">›</div>
+    <div class="step"><div class="step-num">4</div>Payment</div>
+  </div>
+
+  <!-- Page body -->
+  <div class="page">
+
+    <div class="page-title">Choose <span>your seat</span></div>
+    <div class="page-sub">Select an available seat from the cabin map below. Click a green seat to begin.</div>
+
+    <!-- Stats -->
+    <div class="stats">
+      <div class="stat"><div class="sdot sdot-t"></div><strong>{{ total }}</strong>&nbsp;Total</div>
+      <div class="stat"><div class="sdot sdot-a"></div><strong>{{ available }}</strong>&nbsp;Available</div>
+      <div class="stat"><div class="sdot sdot-b"></div><strong>{{ booked }}</strong>&nbsp;Booked</div>
+      <div class="sync-badge"><div class="sync-dot"></div>Live sync</div>
+    </div>
+
+    <div class="layout">
+
+      <!-- Seat map -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Economy Class — Cabin Map</div>
+          <div class="legend-row">
+            <div class="leg"><div class="leg-box lb-a"></div>Available</div>
+            <div class="leg"><div class="leg-box lb-b"></div>Booked</div>
+            <div class="leg"><div class="leg-box lb-s"></div>Selected</div>
+          </div>
+        </div>
+
+        <div class="cabin-wrap">
+          <div class="nose">
+            <div class="nose-tip"></div>
+            <div class="nose-body"><span class="cockpit-label">Cockpit</span></div>
+          </div>
+
+          <div class="seat-grid">
+            <div class="col-header-row">
+              <div></div>
+              <div class="col-headers-left">
+                <div class="col-h">A</div>
+                <div class="col-h">B</div>
+                <div class="col-h">C</div>
+              </div>
+              <div></div>
+              <div class="col-headers-right">
+                <div class="col-h">D</div>
+                <div class="col-h">E</div>
+                <div class="col-h">F</div>
+              </div>
+              <div></div>
+            </div>
+
+            {% for row in seats_grid %}
+            {% set rn = loop.index %}
+            <div class="seat-row-grid">
+              <div class="row-num">{{ rn }}</div>
+              <div class="seats-left">
+                {% for seat in row[:3] %}
+                <div class="seat {{ 'bk' if seat.status == 'booked' else 'av' }}"
+                     data-id="{{ seat.seat_id }}"
+                     data-status="{{ seat.status }}"
+                     data-pax="{{ seat.passenger_name or '' }}"
+                     onclick="handleSeatClick(this)">
+                  <span class="seat-label">{{ seat.seat_id }}</span>
+                  {% if seat.status == 'booked' %}
+                    <span class="seat-pax">{{ (seat.passenger_name or '')[:6] }}</span>
+                    <div class="seat-overlay">Cancel</div>
+                  {% endif %}
+                </div>
+                {% endfor %}
+              </div>
+              <div></div>
+              <div class="seats-right">
+                {% for seat in row[3:] %}
+                <div class="seat {{ 'bk' if seat.status == 'booked' else 'av' }}"
+                     data-id="{{ seat.seat_id }}"
+                     data-status="{{ seat.status }}"
+                     data-pax="{{ seat.passenger_name or '' }}"
+                     onclick="handleSeatClick(this)">
+                  <span class="seat-label">{{ seat.seat_id }}</span>
+                  {% if seat.status == 'booked' %}
+                    <span class="seat-pax">{{ (seat.passenger_name or '')[:6] }}</span>
+                    <div class="seat-overlay">Cancel</div>
+                  {% endif %}
+                </div>
+                {% endfor %}
+              </div>
+              <div class="row-num">{{ rn }}</div>
+            </div>
+            {% endfor %}
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Side -->
+      <div class="side">
+
+        <div class="card">
+          <div class="card-head"><div class="card-title">Seat Details</div></div>
+          <div class="ic-body">
+
+            <div class="preview-empty" id="emptyState">
+              <div class="icon">🪑</div>
+              <p>No seat selected yet</p>
+              <div class="hint-box">
+                Click on any <strong style="color:var(--avail)">green seat</strong> on the cabin map to select it, then enter the passenger name to confirm booking.
+              </div>
+            </div>
+
+            <div class="seat-preview" id="seatPreview">
+              <div class="preview-badge">
+                <div class="badge-seat-id" id="prevSeatId">—</div>
+                <div class="badge-right">
+                  <div class="badge-status">Available</div>
+                  <div class="badge-class">Economy Class</div>
+                </div>
+              </div>
+
+              <form method="POST" action="/book">
+                <div class="field">
+                  <label>Seat Number</label>
+                  <input type="text" name="seat_id" id="seatInput" readonly>
+                </div>
+                <div class="field">
+                  <label>Passenger Name</label>
+                  <input type="text" name="passenger_name" id="nameInput" placeholder="Enter full name" required>
+                </div>
+                <button class="book-btn" type="submit">Confirm &amp; Book →</button>
+              </form>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div class="card-title">How to Book</div></div>
+          <div class="ic-body">
+            <ul class="steps-list">
+              <li><div class="step-num-sm">1</div>Click a <strong style="color:#1aaa5e">green</strong> seat to select it</li>
+              <li><div class="step-num-sm">2</div>Enter the passenger name in the form</li>
+              <li><div class="step-num-sm">3</div>Click <strong>Confirm &amp; Book</strong> to reserve</li>
+              <li><div class="step-num-sm">4</div>Hover a <strong style="color:var(--booked)">red</strong> seat and click to cancel it</li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden cancel forms -->
+  {% for row in seats_grid %}
+  {% for seat in row %}
+  {% if seat.status == 'booked' %}
+  <form class="hidden-form" method="POST" action="/cancel" id="cancel-{{ seat.seat_id }}">
+    <input type="hidden" name="seat_id" value="{{ seat.seat_id }}">
+  </form>
+  {% endif %}
+  {% endfor %}
+  {% endfor %}
+
+  <div id="toast">
+    <div class="toast-icon">✓</div>
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    let selectedEl = null;
+
+    function handleSeatClick(el) {
+      const id     = el.dataset.id;
+      const status = el.dataset.status;
+      const pax    = el.dataset.pax;
+
+      if (status === 'booked') {
+        if (confirm('Cancel booking for seat ' + id + ' (' + pax + ')?')) {
+          document.getElementById('cancel-' + id).submit();
+        }
+        return;
+      }
+
+      if (selectedEl && selectedEl !== el) {
+        selectedEl.classList.remove('sel');
+        selectedEl.classList.add('av');
+      }
+
+      if (selectedEl === el) {
+        el.classList.remove('sel');
+        el.classList.add('av');
+        selectedEl = null;
+        document.getElementById('emptyState').style.display = 'block';
+        document.getElementById('seatPreview').style.display = 'none';
+        return;
+      }
+
+      el.classList.remove('av');
+      el.classList.add('sel');
+      selectedEl = el;
+
+      document.getElementById('prevSeatId').textContent = id;
+      document.getElementById('seatInput').value = id;
+      document.getElementById('nameInput').value = '';
+      document.getElementById('emptyState').style.display = 'none';
+      document.getElementById('seatPreview').style.display = 'block';
+      document.getElementById('nameInput').focus();
+
+      showToast('Seat ' + id + ' selected');
+    }
+
+    function showToast(msg) {
+      document.getElementById('toast-msg').textContent = msg;
+      const t = document.getElementById('toast');
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+  </script>
+</body>
+</html>
